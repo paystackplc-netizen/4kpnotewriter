@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "4kpnote"
+version = "1.0.0"
+id = "artifacts/4kpnote"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23396
+
+[services.development]
+run = "pnpm --filter @workspace/4kpnote run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/4kpnote", "run", "build" ]
+publicDir = "artifacts/4kpnote/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23396"
+BASE_PATH = "/"

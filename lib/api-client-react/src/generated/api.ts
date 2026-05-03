@@ -5,18 +5,25 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  HealthStatus,
+  HumanizeRequest,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +106,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Transforms text into natural, spoken-like human output (SSE stream)
+ * @summary Humanize TTS text
+ */
+export const getHumanizeTextUrl = () => {
+  return `/api/humanize`;
+};
+
+export const humanizeText = async (
+  humanizeRequest: HumanizeRequest,
+  options?: RequestInit,
+): Promise<string> => {
+  return customFetch<string>(getHumanizeTextUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(humanizeRequest),
+  });
+};
+
+export const getHumanizeTextMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof humanizeText>>,
+    TError,
+    { data: BodyType<HumanizeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof humanizeText>>,
+  TError,
+  { data: BodyType<HumanizeRequest> },
+  TContext
+> => {
+  const mutationKey = ["humanizeText"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof humanizeText>>,
+    { data: BodyType<HumanizeRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return humanizeText(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type HumanizeTextMutationResult = NonNullable<
+  Awaited<ReturnType<typeof humanizeText>>
+>;
+export type HumanizeTextMutationBody = BodyType<HumanizeRequest>;
+export type HumanizeTextMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Humanize TTS text
+ */
+export const useHumanizeText = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof humanizeText>>,
+    TError,
+    { data: BodyType<HumanizeRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof humanizeText>>,
+  TError,
+  { data: BodyType<HumanizeRequest> },
+  TContext
+> => {
+  return useMutation(getHumanizeTextMutationOptions(options));
+};
